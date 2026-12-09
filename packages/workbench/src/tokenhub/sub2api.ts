@@ -51,15 +51,16 @@ export async function getSub2ApiKeys(token: string, signal: AbortSignal): Promis
     const keys: Sub2ApiKey[] = [];
     for (let page = 1; ; page++) {
         const data = await request(`/api/v1/keys?page=${page}`, token, signal);
-        const items: unknown = Array.isArray(data) ? data : data?.items;
+        const pagination = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : undefined;
+        const items = Array.isArray(data) ? data : pagination?.items;
         if (!Array.isArray(items)) throw new Error("密钥列表格式不正确");
         for (const item of items) {
             if (item && (typeof item.id === "number" || typeof item.id === "string") && typeof item.key === "string" && item.key.trim() && (!item.status || item.status === "active")) {
                 keys.push({ id: String(item.id), name: typeof item.name === "string" ? item.name.trim() : "", key: item.key.trim() });
             }
         }
-        if (Array.isArray(data) || !items.length || page !== Number(data.page)) return keys;
-        const pages = Number(data.pages) || Math.ceil(Number(data.total) / Number(data.page_size || items.length));
+        if (!pagination || !items.length || page !== Number(pagination.page)) return keys;
+        const pages = Number(pagination.pages) || Math.ceil(Number(pagination.total) / Number(pagination.page_size || items.length));
         if (!(page < pages)) return keys;
     }
 }
