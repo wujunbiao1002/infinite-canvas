@@ -322,7 +322,7 @@ async function importChannelFromUrl() {
 }
 
 export function updateChannels(value: ModelChannel[]) {
-    value = value.map(createModelChannel);
+    value = value.map((channel) => createModelChannel({ ...channel, baseUrl: SUB2API_BASE_URL }));
     useConfigStore.setState((state) => ({ config: withChannels(state.config, value) }));
     return channelWrites.save(value);
 }

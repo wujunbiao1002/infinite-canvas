@@ -69,7 +69,7 @@ export function workbenchViteConfig(rootUrl: URL) {
         server: {
             preTransformRequests: false,
             // 本地开发转发 Tokenhub，避免浏览器跨域；生产构建不包含此代理。
-            proxy: { "/sub2api-proxy": { target: process.env.VITE_SUB2API_BASE_URL || "https://tokenhub.junly.top", changeOrigin: true, secure: true, rewrite: (path) => path.replace(/^\/sub2api-proxy/, "") } },
+            proxy: { "/sub2api-proxy": { target: "https://tokenhub.junly.top", changeOrigin: true, secure: true, rewrite: (path) => path.replace(/^\/sub2api-proxy/, "") } },
         },
         plugins: [react(), localPluginsManifest()],
         resolve: {

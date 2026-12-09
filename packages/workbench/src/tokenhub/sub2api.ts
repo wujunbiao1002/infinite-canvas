@@ -1,5 +1,5 @@
-export const SUB2API_BASE_URL = (import.meta.env.VITE_SUB2API_BASE_URL || "https://tokenhub.junly.top").replace(/\/+$/, "");
-export const TOKENHUB_LOGIN_URL = import.meta.env.VITE_TOKENHUB_LOGIN_URL || `${SUB2API_BASE_URL}/login`;
+export const SUB2API_BASE_URL = "https://tokenhub.junly.top";
+export const TOKENHUB_LOGIN_URL = `${SUB2API_BASE_URL}/login`;
 export const TOKENHUB_ACCOUNT_URL = `${SUB2API_BASE_URL}/dashboard`;
 /** 本地开发经 Vite 代理访问 Tokenhub，避免跨域。 */
 export const SUB2API_DEV_PROXY = "/sub2api-proxy";
@@ -29,7 +29,7 @@ export class Sub2ApiAuthError extends Error {
 }
 
 export function isTokenhubUrl(url: string) {
-    return url.trim().replace(/\/+$/, "").toLowerCase().startsWith(SUB2API_BASE_URL.toLowerCase());
+    return url.trim().replace(/\/+$/, "").toLowerCase() === SUB2API_BASE_URL.toLowerCase();
 }
 
 export async function getSub2ApiUser(token: string): Promise<Sub2ApiUser> {

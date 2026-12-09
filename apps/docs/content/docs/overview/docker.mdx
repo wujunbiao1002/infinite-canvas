@@ -92,7 +92,21 @@ docker run -d -p 3000:3000 \
 请只在你自己的站点上配置统计 ID，不要把 ID 提交进仓库；fork 或自托管本项目的用户默认不会产生任何统计。
 </Callout>
 
+## nginx 静态部署
 
-## 子路径部署
+执行 `pnpm build:web` 后，将 `apps/web/dist` 内容复制到 nginx 网站根目录，并配置 SPA 路由回退：
 
-构建时设置 `VITE_BASE`（如 `/canvas/`）后，把 `apps/web/dist` 放到对应目录即可；nginx 需要把该路径下找不到的地址回退到 `index.html`。Tokenhub 地址用 `VITE_SUB2API_BASE_URL` 和 `VITE_TOKENHUB_LOGIN_URL` 覆盖，默认 `https://tokenhub.junly.top`。
+```nginx
+server {
+    listen 80;
+    server_name _;
+    root /var/www/infinite-canvas;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+```
+
+若部署在子路径，构建时设置 `VITE_BASE`（例如 `/canvas/`），并将产物放到对应目录。纯 Web 版固定使用 `https://tokenhub.junly.top`，无需配置其他服务地址。
