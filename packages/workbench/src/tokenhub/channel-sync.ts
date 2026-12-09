@@ -1,4 +1,5 @@
 import type { ModelChannel, ModelGroup } from "@infinite-canvas/shared/channels";
+import { create } from "zustand";
 import { toast } from "sonner";
 import { detectChannelModel } from "@workbench/lib/model-utils";
 import { channels } from "@workbench/services/channels/runtime";
@@ -66,24 +67,33 @@ async function synchronize(token: string) {
         const next = { ...(channel ?? target), groups };
         await updateChannels(channel ? latest.map((item) => item.id === channel.id ? next : item) : [...latest, next]);
     }
-    if (failed) toast.warning(`${failed} 个分组暂时无法获取模型，已保留上次的模型配置。`);
+    return { failed, groupCount: updates.size };
+}
+
+export const useTokenhubSyncState = create(() => ({ running: false, revision: 0 }));
+
+export async function refreshTokenhubChannels(manual = false) {
+    const token = useUserStore.getState().session?.token;
+    if (!token || useTokenhubSyncState.getState().running) return;
+    useTokenhubSyncState.setState({ running: true });
+    try {
+        const result = await synchronize(token);
+        if (!result) return;
+        useTokenhubSyncState.setState((state) => ({ revision: state.revision + 1 }));
+        if (result.failed) toast.warning(`${result.failed} 个分组暂时无法获取模型，已保留上次的模型配置。`);
+        else if (manual) toast.success(`同步完成，当前账户有 ${result.groupCount} 个密钥分组。`);
+    } catch {
+        toast.warning("Tokenhub 渠道同步失败，请稍后点击「同步密钥」重试。");
+    } finally {
+        useTokenhubSyncState.setState({ running: false });
+    }
 }
 
 export function startTokenhubChannelSync() {
-    let running = false;
-    const refresh = async () => {
-        const token = useUserStore.getState().session?.token;
-        if (!token || running || document.hidden) return;
-        running = true;
-        try {
-            await synchronize(token);
-        } catch {
-            toast.warning("Tokenhub 渠道同步失败，重新打开画布时将再次同步。");
-        } finally {
-            running = false;
-        }
+    const refresh = () => {
+        if (!document.hidden) void refreshTokenhubChannels();
     };
-    void refresh();
+    refresh();
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
 }

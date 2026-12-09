@@ -1,6 +1,6 @@
 import { Button } from "@infinite-canvas/plugin-sdk/ui/button";
 import { Input } from "@infinite-canvas/plugin-sdk/ui/input";
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@infinite-canvas/plugin-sdk/ui/select";
 import { toast } from "sonner";
 import type { ModelChannel } from "@infinite-canvas/shared/channels";
@@ -8,12 +8,16 @@ import { channelSponsors, type ChannelSponsor } from "@workbench/constant/channe
 import { createModelChannel, createModelGroup, normalizeChannelModels, updateChannels, useConfigStore } from "@workbench/stores/use-config-store";
 import { workbenchMessageOptions } from "@workbench/components/ui/sonner";
 import { isTokenhubUrl, SUB2API_BASE_URL } from "@workbench/tokenhub/sub2api";
+import { refreshTokenhubChannels, useTokenhubSyncState } from "@workbench/tokenhub/channel-sync";
+import { useUserStore } from "@workbench/tokenhub/use-user-store";
 import { ChannelEditorPanel } from "./channel-editor-panel";
 import { ChannelRemoveConfirmation } from "./channel-remove-confirmation";
 import styles from "./app-config-modal.module.css";
 import "./config-network.css";
 
 export function ConfigChannels({ signal }: { signal: AbortSignal }) {
+    const signedIn = useUserStore((state) => Boolean(state.session));
+    const syncing = useTokenhubSyncState((state) => state.running);
     const config = useConfigStore((state) => state.config);
     const requestedSelection = useConfigStore((state) => state.configSelection);
     const channels = config.channels;
@@ -64,6 +68,11 @@ export function ConfigChannels({ signal }: { signal: AbortSignal }) {
     const chooseChannel = (id: string) => useConfigStore.setState({ configSelection: { tab: "builtin:channels", channelId: id, groupId: channels.find((channel) => channel.id === id)!.groups[0]?.id } });
     const chooseGroup = (id: string) => useConfigStore.setState({ configSelection: { tab: "builtin:channels", channelId: selectedChannel!.id, groupId: id } });
     return <div className={`${styles.channels} flex min-h-0 flex-1 flex-col`}>
+        {signedIn && <div className="flex shrink-0 justify-end border-b border-(--channel-line) px-3 py-2">
+            <Button type="button" variant="outline" size="sm" disabled={syncing} aria-busy={syncing} onClick={() => void refreshTokenhubChannels(true)}>
+                <RefreshCw aria-hidden className={syncing ? "size-4 animate-spin" : "size-4"} />{syncing ? "正在同步…" : "同步密钥"}
+            </Button>
+        </div>}
         <div data-channel-navigation className="settings-network generation-workspace-controls shrink-0 border-b border-(--channel-line) p-3 lg:hidden">
             <div className="mb-2 flex items-center justify-between text-xs"><span>渠道</span><Button type="button" variant="ghost" size="xs" aria-label="新增渠道" className="w-6 px-0!" onClick={addChannel}><Plus aria-hidden className="size-3.5" /></Button></div>
             <div className="flex items-center gap-2">

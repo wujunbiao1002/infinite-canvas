@@ -2,11 +2,13 @@ import { Button } from "@infinite-canvas/plugin-sdk/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@infinite-canvas/plugin-sdk/ui/select";
 import { useEffect, useState } from "react";
 import { getSub2ApiKeys, type Sub2ApiKey } from "@workbench/tokenhub/sub2api";
+import { useTokenhubSyncState } from "@workbench/tokenhub/channel-sync";
 import styles from "./app-config-modal.module.css";
 
 export function TokenhubKeySelect({ id, token, groupId, apiKey, onSelect }: { groupId?: string; id: string; token: string; apiKey?: string; onSelect: (key: string) => void }) {
     const [keys, setKeys] = useState<Sub2ApiKey[]>([]);
     const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+    const syncRevision = useTokenhubSyncState((state) => state.revision);
     const [revision, setRevision] = useState(0);
     useEffect(() => {
         const controller = new AbortController();
@@ -20,7 +22,7 @@ export function TokenhubKeySelect({ id, token, groupId, apiKey, onSelect }: { gr
             if (!controller.signal.aborted) setStatus("error");
         });
         return () => controller.abort();
-    }, [token, groupId, revision]);
+    }, [token, groupId, revision, syncRevision]);
 
     const selectedId = keys.find((item) => item.key === apiKey)?.id ?? "";
     let placeholder = apiKey ? "已保存的密钥不在列表中" : "选择账户 API Key";
