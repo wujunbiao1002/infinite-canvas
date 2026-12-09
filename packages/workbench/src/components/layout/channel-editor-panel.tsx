@@ -126,7 +126,7 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
         <div className="flex h-6 items-center">
             <label htmlFor={keyInputId} className="text-xs font-medium">API Key</label>
         </div>
-        {accountKey && token ? <TokenhubKeySelect id={keyInputId} token={token} apiKey={group?.apiKey} onSelect={(apiKey) => patchGroup({ apiKey, hasApiKey: true })} /> : <SettingsPasswordInput id={keyInputId} label="密钥" value={keyDraft ?? group?.apiKey ?? ""} onChange={(event) => setKeyDraft(event.target.value)} onBlur={() => {
+        {accountKey && token ? <TokenhubKeySelect groupId={group?.tokenhubGroupId} id={keyInputId} token={token} apiKey={group?.apiKey} onSelect={(apiKey) => patchGroup({ apiKey, hasApiKey: true })} /> : <SettingsPasswordInput id={keyInputId} label="密钥" value={keyDraft ?? group?.apiKey ?? ""} onChange={(event) => setKeyDraft(event.target.value)} onBlur={() => {
             if (keyDraft !== undefined && keyDraft !== (group?.apiKey ?? "")) patchGroup({ apiKey: keyDraft, hasApiKey: Boolean(keyDraft) });
             setKeyDraft(undefined);
         }} placeholder={group?.hasApiKey ? "已保存，输入新密钥可替换" : "填写此分组的密钥"} />}
@@ -163,7 +163,7 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                             <div className="channel-connection settings-network generation-workspace-controls grid min-w-0 shrink-0 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                                 <label className="grid min-w-0 gap-1.5 text-xs font-medium">
                                     <span className="flex h-6 items-center">分组名称</span>
-                                    <SettingsInput className="settings-network-field text-sm! font-normal!" value={group.name} onChange={(event) => patchGroup({ name: event.target.value })} placeholder="例如：个人账号、团队账号" />
+                                    <SettingsInput className="settings-network-field text-sm! font-normal!" value={group.name} readOnly={Boolean(group.tokenhubGroupId)} title={group.tokenhubGroupId ? "分组名称来自 Tokenhub" : undefined} onChange={(event) => patchGroup({ name: event.target.value })} placeholder="例如：个人账号、团队账号" />
                                 </label>
                                 {keyField}
                             </div>

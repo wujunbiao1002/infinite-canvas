@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { getSub2ApiKeys, type Sub2ApiKey } from "@workbench/tokenhub/sub2api";
 import styles from "./app-config-modal.module.css";
 
-export function TokenhubKeySelect({ id, token, apiKey, onSelect }: { id: string; token: string; apiKey?: string; onSelect: (key: string) => void }) {
+export function TokenhubKeySelect({ id, token, groupId, apiKey, onSelect }: { groupId?: string; id: string; token: string; apiKey?: string; onSelect: (key: string) => void }) {
     const [keys, setKeys] = useState<Sub2ApiKey[]>([]);
     const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
     const [revision, setRevision] = useState(0);
@@ -14,13 +14,13 @@ export function TokenhubKeySelect({ id, token, apiKey, onSelect }: { id: string;
         setKeys([]);
         getSub2ApiKeys(token, controller.signal).then((items) => {
             if (controller.signal.aborted) return;
-            setKeys(items);
+            setKeys(groupId ? items.filter((item) => item.groupId === groupId) : items);
             setStatus("ready");
         }).catch(() => {
             if (!controller.signal.aborted) setStatus("error");
         });
         return () => controller.abort();
-    }, [token, revision]);
+    }, [token, groupId, revision]);
 
     const selectedId = keys.find((item) => item.key === apiKey)?.id ?? "";
     let placeholder = apiKey ? "已保存的密钥不在列表中" : "选择账户 API Key";

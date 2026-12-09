@@ -125,7 +125,7 @@
 
 - 登录校验、会话与密钥读取代码放在 `packages/workbench/src/tokenhub/`，入口 `apps/web/src/main.tsx` 必须先 `bootstrapSub2ApiSession()` 再动态加载工作台。
 - 浏览器存储按用户隔离：`setStorageScope` 必须在任何存储模块求值之前调用，库名与 localStorage key 通过 `scopedStorageName` 生成；CLI 与桌面版不调用它，行为不变。
-- 渠道只允许 Tokenhub：默认渠道、地址栏导入与配置文件导入都经 `isTokenhubUrl` 过滤；密钥在分组一级，在 API Key 下拉框选择当前账户的密钥。
+- 渠道只允许 Tokenhub：默认渠道、地址栏导入与配置文件导入都经 `isTokenhubUrl` 过滤；密钥在分组一级，按 Tokenhub 分组 ID 同步名称和模型，同组有多个 Key 时在下拉框切换。
 - 纯 Web 版状态栏按钮通过 `registerTokenhubAccountActions` 过滤，不要直接改 `builtin-application-actions.tsx`，以免与上游冲突。
 - 子路径部署依赖 `VITE_BASE`，静态资源用 `import.meta.env.BASE_URL`，不要写死以 `/` 开头的资源路径。
 - 开发模式经 `/sub2api-proxy` 转发 Tokenhub 请求，生产构建不包含该代理。

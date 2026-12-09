@@ -16,6 +16,9 @@ export type Sub2ApiKey = {
     id: string;
     name: string;
     key: string;
+    groupId?: string;
+    groupName?: string;
+    platform?: string;
 };
 
 export class Sub2ApiAuthError extends Error {
@@ -47,7 +50,7 @@ export async function getSub2ApiUser(token: string): Promise<Sub2ApiUser> {
     };
 }
 
-export async function getSub2ApiKeys(token: string, signal: AbortSignal): Promise<Sub2ApiKey[]> {
+export async function getSub2ApiKeys(token: string, signal?: AbortSignal): Promise<Sub2ApiKey[]> {
     const keys: Sub2ApiKey[] = [];
     for (let page = 1; ; page++) {
         const data = await request(`/api/v1/keys?page=${page}`, token, signal);
@@ -56,7 +59,13 @@ export async function getSub2ApiKeys(token: string, signal: AbortSignal): Promis
         if (!Array.isArray(items)) throw new Error("密钥列表格式不正确");
         for (const item of items) {
             if (item && (typeof item.id === "number" || typeof item.id === "string") && typeof item.key === "string" && item.key.trim() && (!item.status || item.status === "active")) {
-                keys.push({ id: String(item.id), name: typeof item.name === "string" ? item.name.trim() : "", key: item.key.trim() });
+                const groupId = item.group_id ?? item.group?.id;
+                keys.push({
+                    id: String(item.id), name: typeof item.name === "string" ? item.name.trim() : "", key: item.key.trim(),
+                    groupId: groupId == null ? undefined : String(groupId),
+                    groupName: item.group?.name,
+                    platform: item.group?.platform,
+                });
             }
         }
         if (!pagination || !items.length || page !== Number(pagination.page)) return keys;

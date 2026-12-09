@@ -17,6 +17,7 @@ export type ChannelModel = {
 };
 
 export type ModelGroup = {
+    tokenhubGroupId?: string;
     /**
      * 分组的稳定标识，模型选择与生成记录使用此标识。
      */
@@ -68,7 +69,7 @@ export function modelConnectionFingerprint(token: string, channel: ModelChannel,
 export const channelsSchema = z.array(z.object({
     id: z.string(), name: z.string(), baseUrl: z.string(),
     groups: z.array(z.object({
-        id: z.string(), name: z.string(), apiKey: z.string(), hasApiKey: z.boolean().optional(),
+        id: z.string(), tokenhubGroupId: z.string().optional(), name: z.string(), apiKey: z.string(), hasApiKey: z.boolean().optional(),
         models: z.array(z.object({
             name: z.string(), capability: z.enum(modelCapabilities), scriptId: z.string().optional(),
             agentSettings: z.object({ contextWindow: z.number().optional(), reasoningEffort: z.enum(["auto", "low", "medium", "high", "xhigh"]).optional(), autoCompact: z.boolean().optional() }).optional(),

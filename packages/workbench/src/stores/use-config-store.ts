@@ -208,8 +208,8 @@ export function normalizeChannelModels(models: ChannelModel[]): ChannelModel[] {
     }).map((model) => ({ ...model, scriptId: model.scriptId ?? defaultCallScriptId(model.name, model.capability) }));
 }
 
-export function createModelGroup({ id = nanoid(), name = "新分组", apiKey = "", hasApiKey = false, models = [] }: Partial<ModelGroup> = {}): ModelGroup {
-    return { id, name, apiKey, hasApiKey, models: normalizeChannelModels(models) };
+export function createModelGroup({ id = nanoid(), tokenhubGroupId, name = "新分组", apiKey = "", hasApiKey = false, models = [] }: Partial<ModelGroup> = {}): ModelGroup {
+    return { id, tokenhubGroupId, name, apiKey, hasApiKey, models: normalizeChannelModels(models) };
 }
 
 export function createModelChannel({ id = nanoid(), name = "新渠道", baseUrl = "", groups = [] }: Partial<ModelChannel> = {}): ModelChannel {

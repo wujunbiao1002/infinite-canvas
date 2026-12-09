@@ -29,4 +29,7 @@ export async function startBrowser() {
     initializeModels(createBrowserModels());
     const { createBrowserPlugins } = await import("../services/plugins/browser");
     initializePlugins(createBrowserPlugins());
+    const { startTokenhubChannelSync } = await import("../tokenhub/channel-sync");
+    const stopSync = startTokenhubChannelSync();
+    import.meta.hot?.dispose(stopSync);
 }
