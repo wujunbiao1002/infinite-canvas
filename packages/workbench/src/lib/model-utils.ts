@@ -22,7 +22,7 @@ export function guessCapability(name: string): ModelCapability {
 export function defaultCallScriptId(name: string, capability: ModelCapability) {
     if (capability === "image" && /gemini|nano[-_ ]?banana/i.test(name)) return "gemini-image";
     if (capability === "image" && /grok.*image/i.test(name)) return "grok-image";
-    if (capability === "video" && /grok.*video/i.test(name)) return "grok-video-generations";
+    if (capability === "video" && (/grok/i.test(name) || name.toLowerCase() === "muse-video")) return "tokenhub-grok-video";
     if (capability === "audio") return "openai-chat-audio";
     return `openai-${capability}`;
 }
