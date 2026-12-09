@@ -94,19 +94,12 @@ docker run -d -p 3000:3000 \
 
 ## nginx 静态部署
 
-执行 `pnpm build:web` 后，将 `apps/web/dist` 内容复制到 nginx 网站根目录，并配置 SPA 路由回退：
+在仓库根目录执行 `pnpm build:web` 即按线上路径 `/infinite-canvas-v1/` 打包。将 `apps/web/dist` **里面的文件**部署到现有 nginx 网站根目录下的 `infinite-canvas-v1/`，在原有 `server` 中增加以下规则，保留旧版的 `location`：
 
 ```nginx
-server {
-    listen 80;
-    server_name _;
-    root /var/www/infinite-canvas;
-    index index.html;
-
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
+location /infinite-canvas-v1/ {
+    try_files $uri $uri/ /infinite-canvas-v1/index.html;
 }
 ```
 
-若部署在子路径，构建时设置 `VITE_BASE`（例如 `/canvas/`），并将产物放到对应目录。纯 Web 版固定使用 `https://tokenhub.junly.top`，无需配置其他服务地址。
+本地开发和仓库提供的 Docker 镜像仍默认从 `/` 访问。其他部署路径可在构建时用 `VITE_BASE` 覆盖。
