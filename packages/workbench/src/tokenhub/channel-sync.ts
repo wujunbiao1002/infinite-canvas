@@ -88,12 +88,3 @@ export async function refreshTokenhubChannels(manual = false) {
         useTokenhubSyncState.setState({ running: false });
     }
 }
-
-export function startTokenhubChannelSync() {
-    const refresh = () => {
-        if (!document.hidden) void refreshTokenhubChannels();
-    };
-    refresh();
-    document.addEventListener("visibilitychange", refresh);
-    return () => document.removeEventListener("visibilitychange", refresh);
-}
