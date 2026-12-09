@@ -1,3 +1,4 @@
+import { publicAssetUrl } from "@workbench/lib/public-asset-url";
 import { Button } from "@infinite-canvas/plugin-sdk/ui/button";
 import { Input } from "@infinite-canvas/plugin-sdk/ui/input";
 import { ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
@@ -146,7 +147,7 @@ function ChannelSponsorPicker({ onPick }: { onPick: (sponsor: ChannelSponsor) =>
             {channelSponsors.map((sponsor) => {
                 return <div key={sponsor.id} className="flex min-w-0 items-center rounded-xl border border-(--channel-line) transition-colors hover:bg-(--settings-hover)">
                     <button type="button" onClick={() => onPick(sponsor)} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left">
-                        <span className="flex h-10 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg px-2 dark:bg-stone-200"><img src={sponsor.logo} alt="" fetchPriority="high" className="h-7 max-w-full object-contain" /></span>
+                        <span className="flex h-10 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg px-2 dark:bg-stone-200"><img src={publicAssetUrl(sponsor.logo)} alt="" fetchPriority="high" className="h-7 max-w-full object-contain" /></span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">{sponsor.name}</span>
                             <span className="mt-0.5 block truncate text-xs text-(--channel-secondary)">{sponsorHost(sponsor.baseUrl)} · {sponsor.description}</span>
