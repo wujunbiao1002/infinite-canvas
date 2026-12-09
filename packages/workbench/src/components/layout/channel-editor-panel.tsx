@@ -21,6 +21,9 @@ import { ModelCallSelectModal } from "./model-call-select-modal";
 import { ModelSelectModal, type FetchedModelList } from "./model-select-modal";
 import { ChannelRemoveConfirmation } from "./channel-remove-confirmation";
 import { ChannelSegments } from "./channel-segments";
+import { TokenhubKeySelect } from "./tokenhub-key-select";
+import { isTokenhubUrl } from "@workbench/tokenhub/sub2api";
+import { useUserStore } from "@workbench/tokenhub/use-user-store";
 import { SettingsPasswordInput } from "./settings-network-controls";
 import styles from "./app-config-modal.module.css";
 
@@ -40,6 +43,8 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
     const request = useRef<AbortController | null>(null);
     const [callTarget, setCallTarget] = useState<{ model: ChannelModel; trigger: HTMLButtonElement } | null>(null);
     const group = channel.groups.find((item) => item.id === groupId);
+    const token = useUserStore((state) => state.session?.token);
+    const accountKey = Boolean(token && isTokenhubUrl(channel.baseUrl));
     const keyInputId = useId();
     const [keyDraft, setKeyDraft] = useState<string>();
     const visibleModels = group?.models.filter((model) => model.name.toLowerCase().includes(search.toLowerCase()));
@@ -91,7 +96,7 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
     };
     const fetchModels = async (trigger: HTMLButtonElement) => {
         if (!channel.baseUrl || (!group?.apiKey && !group?.hasApiKey)) {
-            toast.error("请先填写渠道服务地址和此分组的 API Key", workbenchMessageOptions.error);
+            toast.error("请先配置渠道服务地址和此分组的 API Key", workbenchMessageOptions.error);
             return;
         }
         request.current?.abort();
@@ -121,10 +126,10 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
         <div className="flex h-6 items-center">
             <label htmlFor={keyInputId} className="text-xs font-medium">API Key</label>
         </div>
-        <SettingsPasswordInput id={keyInputId} label="密钥" value={keyDraft ?? group?.apiKey ?? ""} onChange={(event) => setKeyDraft(event.target.value)} onBlur={() => {
+        {accountKey && token ? <TokenhubKeySelect id={keyInputId} token={token} apiKey={group?.apiKey} onSelect={(apiKey) => patchGroup({ apiKey, hasApiKey: true })} /> : <SettingsPasswordInput id={keyInputId} label="密钥" value={keyDraft ?? group?.apiKey ?? ""} onChange={(event) => setKeyDraft(event.target.value)} onBlur={() => {
             if (keyDraft !== undefined && keyDraft !== (group?.apiKey ?? "")) patchGroup({ apiKey: keyDraft, hasApiKey: Boolean(keyDraft) });
             setKeyDraft(undefined);
-        }} placeholder={group?.hasApiKey ? "已保存，输入新密钥可替换" : "填写此分组的密钥"} />
+        }} placeholder={group?.hasApiKey ? "已保存，输入新密钥可替换" : "填写此分组的密钥"} />}
     </div>;
     const formatControl = <div className="flex shrink-0 items-center gap-2">
         <span className="whitespace-nowrap text-(--channel-secondary)">列表格式</span>
@@ -210,7 +215,7 @@ export function ChannelEditorPanel({ channel, groupId, onChange, newChannel, spo
                                         </article>
                                     );
                                 }) : <div className="py-8 text-center text-xs text-(--channel-secondary)">没有匹配的模型，请调整搜索词。</div>}
-                            </div> : <div className="py-6 text-center text-xs text-(--channel-secondary)">填写 API Key 后点击「拉取模型列表」，拉取到的模型会显示在这里；也可以直接输入模型名称添加。</div>}
+                            </div> : <div className="py-6 text-center text-xs text-(--channel-secondary)">设置 API Key 后点击「拉取模型列表」，拉取到的模型会显示在这里；也可以直接输入模型名称添加。</div>}
                         </>
                     </div>
                 ) : <div className="py-8 text-center text-sm text-(--channel-secondary)">选择或新增 Key 分组，填写密钥并管理模型。</div>}

@@ -47,24 +47,31 @@ export async function getSub2ApiUser(token: string): Promise<Sub2ApiUser> {
     };
 }
 
-export async function getSub2ApiKeys(token: string): Promise<Sub2ApiKey[]> {
-    const data = await request("/api/v1/keys", token);
-    // 兼容分页响应 { items: [...] }
-    const items: unknown[] = Array.isArray(data) ? data : Array.isArray((data as { items?: unknown })?.items) ? (data as { items: unknown[] }).items : [];
-    return items.flatMap((item) => {
-        const key = item as Record<string, unknown> | null;
-        if (!key || (typeof key.id !== "number" && typeof key.id !== "string") || typeof key.name !== "string" || typeof key.key !== "string") return [];
-        return [{ id: String(key.id), name: key.name.trim(), key: key.key.trim() }];
-    });
+export async function getSub2ApiKeys(token: string, signal: AbortSignal): Promise<Sub2ApiKey[]> {
+    const keys: Sub2ApiKey[] = [];
+    for (let page = 1; ; page++) {
+        const data = await request(`/api/v1/keys?page=${page}`, token, signal);
+        const items: unknown = Array.isArray(data) ? data : data?.items;
+        if (!Array.isArray(items)) throw new Error("密钥列表格式不正确");
+        for (const item of items) {
+            if (item && (typeof item.id === "number" || typeof item.id === "string") && typeof item.key === "string" && item.key.trim() && (!item.status || item.status === "active")) {
+                keys.push({ id: String(item.id), name: typeof item.name === "string" ? item.name.trim() : "", key: item.key.trim() });
+            }
+        }
+        if (Array.isArray(data) || !items.length || page !== Number(data.page)) return keys;
+        const pages = Number(data.pages) || Math.ceil(Number(data.total) / Number(data.page_size || items.length));
+        if (!(page < pages)) return keys;
+    }
 }
 
-async function request(path: string, token: string) {
+async function request(path: string, token: string, signal?: AbortSignal) {
     const response = await fetch(`${import.meta.env.DEV ? SUB2API_DEV_PROXY : SUB2API_BASE_URL}${path}`, {
         headers: {
             Accept: "application/json",
             Authorization: `Bearer ${token}`,
             "Cache-Control": "no-store",
         },
+        signal,
         cache: "no-store",
         credentials: "omit",
     });
