@@ -3,7 +3,7 @@ import { createCallScriptSource } from "./template.js";
 
 export const tokenhubGrokVideo: CallScript = {
     id: "tokenhub-grok-video",
-    name: "TokenHub Grok协议视频",
+    name: "TokenHub Muse协议视频",
     description: "通过 TokenHub 创建文生视频或单图视频任务；完成后使用渠道凭据下载 MP4。",
     capability: "video",
     logo: "/icons/grok.svg",
