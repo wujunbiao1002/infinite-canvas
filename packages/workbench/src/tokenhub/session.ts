@@ -1,62 +1,87 @@
 import { setStorageScope } from "@workbench/utils/storage-scope";
-
-import { getSub2ApiUser, Sub2ApiAuthError, TOKENHUB_LOGIN_URL } from "./sub2api";
+import { getSub2ApiKeys, getSub2ApiUser, Sub2ApiAuthError } from "./sub2api";
 import { useUserStore, type UserSession } from "./use-user-store";
 
-const SESSION_STORAGE_KEY = "infinite-canvas:sub2api-session";
-const AUTH_QUERY_KEYS = ["token", "user_id", "theme", "lang", "ui_mode", "src_host", "src_url"];
+export const AUTH_INVALIDATED = "infinite-canvas:auth-invalidated";
+type HostLogin = { token: string; userId?: number };
+let storageUserId: number | undefined;
 
-/**
- * 启动前校验 Tokenhub 登录：地址栏 token 优先，其次是本标签页保存的会话。
- * 校验通过后按用户设置存储范围，调用方必须在此之后再加载工作台；失败时跳转登录页并返回 false。
- */
-export async function bootstrapSub2ApiSession() {
+export function discardLegacyLogin() {
+    const url = new URL(location.href);
+    if (url.searchParams.has("token") || url.searchParams.has("user_id")) {
+        url.searchParams.delete("token");
+        url.searchParams.delete("user_id");
+        history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+    }
     try {
-        const query = new URLSearchParams(location.search);
-        const token = query.get("token")?.trim() || readStoredSession()?.token || "";
-        const queryUserId = query.get("user_id");
-        if (!token) {
-            redirectToLogin();
-            return false;
-        }
-        clearAuthQueryParams();
-        const user = await getSub2ApiUser(token);
-        if (queryUserId && Number(queryUserId) !== user.id) throw new Sub2ApiAuthError(200, "Sub2API user mismatch");
-        if (["disabled", "banned", "deleted", "inactive"].includes((user.status || "").toLowerCase())) throw new Sub2ApiAuthError(403);
-        const session: UserSession = { token, userId: user.id };
-        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-        setStorageScope(`u${user.id}`);
-        useUserStore.getState().setSession(session, user);
-        return true;
-    } catch (error) {
-        console.error("[tokenhub] session check failed", error);
-        sessionStorage.removeItem(SESSION_STORAGE_KEY);
-        redirectToLogin();
+        sessionStorage.removeItem("infinite-canvas:sub2api-session");
+    } catch {
+        // 当前登录只需要主站的 localStorage。
+    }
+}
+
+export function readHostLogin(): HostLogin {
+    let token: string | null;
+    let raw: string | null;
+    try {
+        token = localStorage.getItem("auth_token");
+        raw = localStorage.getItem("auth_user");
+    } catch {
+        throw new Sub2ApiAuthError(401, "请允许浏览器存储，并在 TokenHub 同源窗口中打开画布。");
+    }
+    if (!token?.trim()) throw new Sub2ApiAuthError(401, "请先登录 TokenHub，再打开无限画布。");
+
+    let userId: number | undefined;
+    try {
+        const id = JSON.parse(raw || "null")?.id;
+        if (id != null) userId = Number(id);
+    } catch {
+        // 主站用户缓存可缺省，最终身份由用户资料接口确认。
+    }
+    return { token, userId };
+}
+
+export function matchesHost(login: HostLogin) {
+    try {
+        const current = readHostLogin();
+        return current.token === login.token && (current.userId === undefined || current.userId === login.userId);
+    } catch {
         return false;
     }
 }
 
-/** 退出只清除登录会话；浏览器数据按用户隔离保存，下次同一账户登录仍可使用。 */
-export function logoutSub2Api() {
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    location.replace(TOKENHUB_LOGIN_URL);
-}
-
-function readStoredSession(): UserSession | null {
-    try {
-        const value = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || "null") as Partial<UserSession> | null;
-        return value?.token && typeof value.userId === "number" ? { token: value.token, userId: value.userId } : null;
-    } catch {
-        return null;
+export async function bootstrapSub2ApiSession(host: HostLogin, signal: AbortSignal) {
+    const user = await getSub2ApiUser(host.token, signal);
+    signal.throwIfAborted();
+    const session: UserSession = { token: host.token, userId: user.id, signal };
+    if ((host.userId !== undefined && host.userId !== user.id) || !matchesHost(session)) {
+        throw new Sub2ApiAuthError(401, "登录身份不匹配，请返回 TokenHub 确认账号。");
     }
+    if (["disabled", "banned", "deleted", "inactive"].includes((user.status || "").toLowerCase())) {
+        throw new Sub2ApiAuthError(403, "当前账号已停用，请联系管理员。");
+    }
+
+    // 工作台在模块初始化时绑定数据库。换号时由入口先保存原账号的数据，再重新加载页面。
+    if (storageUserId !== undefined && storageUserId !== user.id) return null;
+    storageUserId = user.id;
+    setStorageScope(`u${user.id}`);
+    useUserStore.getState().setSession(session, user);
+    return session;
 }
 
-function clearAuthQueryParams() {
-    const params = new URLSearchParams(location.search);
-    AUTH_QUERY_KEYS.forEach((key) => params.delete(key));
-    history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
-}
-
-function redirectToLogin() {
-    if (!location.href.startsWith(TOKENHUB_LOGIN_URL)) location.replace(TOKENHUB_LOGIN_URL);
+export async function getSessionKeys(session: UserSession, signal?: AbortSignal) {
+    const requestSignal = signal ? AbortSignal.any([signal, session.signal]) : session.signal;
+    requestSignal.throwIfAborted();
+    try {
+        if (!matchesHost(session)) throw new Sub2ApiAuthError(401);
+        const keys = await getSub2ApiKeys(session.token, session.userId, requestSignal);
+        requestSignal.throwIfAborted();
+        if (!matchesHost(session)) throw new Sub2ApiAuthError(401);
+        return keys;
+    } catch (error) {
+        if (!requestSignal.aborted && error instanceof Sub2ApiAuthError && error.status === 401) {
+            window.dispatchEvent(new Event(AUTH_INVALIDATED));
+        }
+        throw error;
+    }
 }

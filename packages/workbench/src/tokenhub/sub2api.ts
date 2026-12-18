@@ -1,6 +1,6 @@
 export const SUB2API_BASE_URL = "https://tokenhub.junly.top";
-export const TOKENHUB_LOGIN_URL = `${SUB2API_BASE_URL}/login`;
-export const TOKENHUB_ACCOUNT_URL = `${SUB2API_BASE_URL}/dashboard`;
+export const TOKENHUB_LOGIN_URL = "/login";
+export const TOKENHUB_ACCOUNT_URL = "/dashboard";
 /** 本地开发经 Vite 代理访问 Tokenhub，避免跨域。 */
 export const SUB2API_DEV_PROXY = "/sub2api-proxy";
 
@@ -24,7 +24,7 @@ export type Sub2ApiKey = {
 export class Sub2ApiAuthError extends Error {
     readonly status: number;
 
-    constructor(status: number, message = "Sub2API authentication failed") {
+    constructor(status: number, message = status === 401 ? "登录已失效，请重新登录 TokenHub。" : `TokenHub 请求失败（HTTP ${status}）。`) {
         super(message);
         this.name = "Sub2ApiAuthError";
         this.status = status;
@@ -35,12 +35,12 @@ export function isTokenhubUrl(url: string) {
     return url.trim().replace(/\/+$/, "").toLowerCase() === SUB2API_BASE_URL.toLowerCase();
 }
 
-export async function getSub2ApiUser(token: string): Promise<Sub2ApiUser> {
-    const data = await request("/api/v1/user/profile", token);
+export async function getSub2ApiUser(token: string, signal: AbortSignal): Promise<Sub2ApiUser> {
+    const data = await request("/api/v1/user/profile", token, signal);
     if (!data || typeof data !== "object") throw new Error("Sub2API returned an invalid user");
     const user = data as Record<string, unknown>;
-    const id = Number(user.id);
-    if (!Number.isSafeInteger(id) || (typeof user.username !== "string" && typeof user.email !== "string")) throw new Error("Sub2API returned an invalid user");
+    const id = typeof user.id === "string" && /^\d+$/.test(user.id) ? Number(user.id) : user.id;
+    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1) throw new Sub2ApiAuthError(401, "用户接口未返回有效身份。");
     return {
         id,
         username: typeof user.username === "string" ? user.username.trim() : "",
@@ -50,7 +50,7 @@ export async function getSub2ApiUser(token: string): Promise<Sub2ApiUser> {
     };
 }
 
-export async function getSub2ApiKeys(token: string, signal?: AbortSignal): Promise<Sub2ApiKey[]> {
+export async function getSub2ApiKeys(token: string, userId: number, signal: AbortSignal): Promise<Sub2ApiKey[]> {
     const keys: Sub2ApiKey[] = [];
     for (let page = 1; ; page++) {
         const data = await request(`/api/v1/keys?page=${page}`, token, signal);
@@ -58,6 +58,7 @@ export async function getSub2ApiKeys(token: string, signal?: AbortSignal): Promi
         const items = Array.isArray(data) ? data : pagination?.items;
         if (!Array.isArray(items)) throw new Error("密钥列表格式不正确");
         for (const item of items) {
+            if (item?.user_id != null && String(item.user_id) !== String(userId)) continue;
             if (item && (typeof item.id === "number" || typeof item.id === "string") && typeof item.key === "string" && item.key.trim() && (!item.status || item.status === "active")) {
                 const groupId = item.group_id ?? item.group?.id;
                 keys.push({
@@ -74,8 +75,8 @@ export async function getSub2ApiKeys(token: string, signal?: AbortSignal): Promi
     }
 }
 
-async function request(path: string, token: string, signal?: AbortSignal) {
-    const response = await fetch(`${import.meta.env.DEV ? SUB2API_DEV_PROXY : SUB2API_BASE_URL}${path}`, {
+async function request(path: string, token: string, signal: AbortSignal) {
+    const response = await fetch(`${import.meta.env.DEV ? SUB2API_DEV_PROXY : ""}${path}`, {
         headers: {
             Accept: "application/json",
             Authorization: `Bearer ${token}`,
@@ -83,8 +84,11 @@ async function request(path: string, token: string, signal?: AbortSignal) {
         },
         signal,
         cache: "no-store",
-        credentials: "omit",
+        credentials: "same-origin",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
     });
+    signal.throwIfAborted();
     if (!response.ok) throw new Sub2ApiAuthError(response.status);
     let payload: unknown;
     try {
@@ -94,6 +98,6 @@ async function request(path: string, token: string, signal?: AbortSignal) {
     }
     if (!payload || typeof payload !== "object") return payload;
     const value = payload as Record<string, unknown>;
-    if ("code" in value && value.code !== 0) throw new Sub2ApiAuthError(200, "Sub2API rejected the session");
+    if ("code" in value && value.code !== 0) throw new Sub2ApiAuthError(value.code === 401 ? 401 : 200, "TokenHub 拒绝了请求，请检查登录状态。");
     return "data" in value ? value.data : payload;
 }

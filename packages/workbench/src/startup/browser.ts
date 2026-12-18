@@ -29,6 +29,4 @@ export async function startBrowser() {
     initializeModels(createBrowserModels());
     const { createBrowserPlugins } = await import("../services/plugins/browser");
     initializePlugins(createBrowserPlugins());
-    const { refreshTokenhubChannels } = await import("../tokenhub/channel-sync");
-    void refreshTokenhubChannels();
 }

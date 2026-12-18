@@ -94,6 +94,8 @@ docker run -d -p 3000:3000 \
 
 ## nginx 静态部署
 
+纯 Web 版与 TokenHub 主站使用相同的协议、域名和端口。菜单直接填写 `/infinite-canvas-v1/`。画布读取主站 `localStorage` 的 `auth_token`，通过同源 `/api/v1/user/profile` 验证账号，并核对可用的 `auth_user.id`。登录、换号和退出在主站完成。
+
 在仓库根目录执行 `pnpm build:web` 即按线上路径 `/infinite-canvas-v1/` 打包。将 `apps/web/dist` **里面的文件**部署到现有 nginx 网站根目录下的 `infinite-canvas-v1/`，在原有 `server` 中增加以下规则，保留旧版的 `location`：
 
 ```nginx

@@ -1,12 +1,11 @@
 import { applicationActions } from "@infinite-canvas/plugin-sdk/builtin";
-import { LogOut, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import type { CSSProperties } from "react";
 
 import { canvasThemes } from "@workbench/lib/canvas-theme";
 import { builtinPlugin } from "@workbench/lib/plugins/registry";
 import { useThemeStore } from "@workbench/stores/use-theme-store";
-import { logoutSub2Api } from "@workbench/tokenhub/session";
 import { TOKENHUB_ACCOUNT_URL } from "@workbench/tokenhub/sub2api";
 import { useUserStore } from "@workbench/tokenhub/use-user-store";
 import { registerBuiltinApplicationActions } from "./builtin-application-actions";
@@ -56,7 +55,6 @@ function AccountMenu({ style }: { style?: CSSProperties }) {
                 </div>
                 <DropdownMenu.Separator className="my-1 h-px bg-border" />
                 <DropdownMenu.Item className={itemClass} onSelect={() => window.open(TOKENHUB_ACCOUNT_URL, "_blank", "noopener,noreferrer")}><UserRound className="size-4" />打开账户中心</DropdownMenu.Item>
-                <DropdownMenu.Item className={itemClass} onSelect={logoutSub2Api}><LogOut className="size-4" />退出登录</DropdownMenu.Item>
             </DropdownMenu.Content>
         </DropdownMenu.Portal>
     </DropdownMenu.Root>;

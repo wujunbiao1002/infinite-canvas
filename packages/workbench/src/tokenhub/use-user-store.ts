@@ -5,6 +5,7 @@ import type { Sub2ApiUser } from "./sub2api";
 export type UserSession = {
     token: string;
     userId: number;
+    signal: AbortSignal;
 };
 
 type UserStore = {
